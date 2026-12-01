@@ -1,7 +1,7 @@
 name: Build Windows EXE
 
 on:
-  workflow_dispatch: # Allows you to run this manually
+  workflow_dispatch:
 
 jobs:
   build:
@@ -15,7 +15,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          
+
       - name: Pre-fetch FFmpeg binary for ffmpeg-static
         shell: pwsh
         run: |
@@ -30,28 +30,40 @@ jobs:
         run: |
           npm run build:full
           npm run bundle-binaries
-          
+
       - name: Rebuild native modules & package EXE
+        shell: pwsh
         run: |
           npm run desktop:rebuild
-          npx electron-builder --win --x64 --publish never `
-            -c.appId="com.ifauzeee.qbzdownloader" `
-            -c.productName="QBZ-Downloader" `
-            -c.directories.output="release" `
-            -c.extraMetadata.main="electron/main.cjs" `
-            -c.files="dist/**/*" `
-            -c.files="electron/**/*" `
-            -c.files="bin/**/*" `
-            -c.files="package.json" `
-            -c.extraResources="bin/**/*" `
-            -c.win.target="nsis"
+          @'
+          {
+            "appId": "com.ifauzeee.qbzdownloader",
+            "productName": "QBZ-Downloader",
+            "directories": {
+              "output": "release"
+            },
+            "extraMetadata": {
+              "main": "electron/main.cjs"
+            },
+            "files": [
+              "dist/**/*",
+              "electron/**/*",
+              "bin/**/*",
+              "package.json"
+            ],
+            "extraResources": [
+              "bin/**/*"
+            ],
+            "win": {
+              "target": "nsis"
+            }
+          }
+          '@ | Out-File -FilePath "electron-builder.json" -Encoding utf8
+          npx electron-builder --win --x64 --publish never --config electron-builder.json
 
       - name: Upload Windows EXE artifact
         uses: actions/upload-artifact@v4
         with:
           name: QBZ-Downloader-Windows
-          path: |
-            dist/*.exe
-            release/*.exe
-            out/*.exe
+          path: release/*.exe
           if-no-files-found: warn
