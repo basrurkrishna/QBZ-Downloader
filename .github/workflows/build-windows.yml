@@ -26,13 +26,25 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Build application
-        run: npm run build:full
-
+      - name: Build application & bundle binaries
+        run: |
+          npm run build:full
+          npm run bundle-binaries
+          
       - name: Rebuild native modules & package EXE
         run: |
-          npx @electron/rebuild
-          npx electron-builder --win --x64
+          npm run desktop:rebuild
+          npx electron-builder --win --x64 --publish never `
+            -c.appId="com.ifauzeee.qbzdownloader" `
+            -c.productName="QBZ-Downloader" `
+            -c.directories.output="release" `
+            -c.extraMetadata.main="electron/main.cjs" `
+            -c.files="dist/**/*" `
+            -c.files="electron/**/*" `
+            -c.files="bin/**/*" `
+            -c.files="package.json" `
+            -c.extraResources="bin/**/*" `
+            -c.win.target="nsis"
 
       - name: Upload Windows EXE artifact
         uses: actions/upload-artifact@v4
